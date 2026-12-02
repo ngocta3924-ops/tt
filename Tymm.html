@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>I Love You 💙</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #000208;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .top-title {
+      position: relative;
+      z-index: 2;
+      margin-top: clamp(32px, 7vh, 65px);
+      font-family: "Segoe Script", "Brush Script MT", "Comic Sans MS", cursive;
+      font-size: clamp(2rem, 5vw, 3.4rem);
+      color: #66b3ff;
+      text-shadow:
+        0 0 10px rgba(0, 140, 255, 0.95),
+        0 0 24px rgba(0, 102, 255, 0.85),
+        0 0 42px rgba(0, 180, 255, 0.65);
+      letter-spacing: 2px;
+      user-select: none;
+      animation: glowPulse 2s infinite ease-in-out;
+    }
+
+    @keyframes glowPulse {
+      0%, 100% {
+        transform: scale(1);
+        opacity: 0.92;
+      }
+      50% {
+        transform: scale(1.04);
+        opacity: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="top-title" id="topTitle">I Love You</div>
+  <canvas id="blueHeart"></canvas>
+
+  <script>
+    const canvas = document.getElementById("blueHeart");
+    const ctx = canvas.getContext("2d");
+
+    let width, height;
+    function resize() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    // Phương trình trái tim
+    function heartPos(t) {
+      return {
+        x: 16 * Math.pow(Math.sin(t), 3),
+        y: -(
+          13 * Math.cos(t) -
+          5 * Math.cos(2 * t) -
+          2 * Math.cos(3 * t) -
+          Math.cos(4 * t)
+        )
+      };
+    }
+
+    // 1. Khối trái tim 3D hạt sáng xanh dương (9.000 hạt)
+    const particles = [];
+    const bluePalette = [
+      "#0077ff",
+      "#1a8cff",
+      "#4da6ff",
+      "#80ccff",
+      "#00ccff",
+      "#e6f7ff"
+    ];
+
+    for (let i = 0; i < 9000; i++) {
+      const t = Math.random() * Math.PI * 2;
+      const p = heartPos(t);
+
+      // Tạo khối dày đặc bên trong lẫn viền ngoài để khi xoay 3D luôn đầy đặn
+      const fill = Math.pow(Math.random(), 0.45);
+      const zSpread = (1 - fill * 0.35) * 14;
+      const z = (Math.random() - 0.5) * 2 * zSpread;
+
+      particles.push({
+        bx: p.x * fill + (Math.random() - 0.5) * 0.45,
+        by: p.y * fill + (Math.random() - 0.5) * 0.45,
+        bz: z,
+        size: 0.9 + Math.random() * 1.5,
+        color: bluePalette[Math.floor(Math.random() * bluePalette.length)],
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+
+    // 2. Các vệt sáng quỹ đạo xoay ở đĩa năng lượng bên dưới
+    const vortexRings = Array.from({ length: 42 }, (_, i) => ({
+      rx: 35 + Math.random() * 95,
+      ry: 8 + Math.random() * 16,
+      angle: Math.random() * Math.PI * 2,
+      arcLength: 0.6 + Math.random() * 1.6,
+      speed: (0.04 + Math.random() * 0.06) * (i % 3 === 0 ? -1 : 1),
+      yOffset: (Math.random() - 0.5) * 12,
+      lineWidth: 1 + Math.random() * 2.2,
+      color: i % 2 === 0 ? "#00ccff" : "#3399ff"
+    }));
+
+    // 3. Các hạt tia sáng bay nhẹ từ đĩa năng lượng lên trái tim
+    const sparks = Array.from({ length: 65 }, () => ({
+      x: (Math.random() - 0.5) * 150,
+      y: Math.random() * 160,
+      vy: 0.5 + Math.random() * 0.9,
+      size: 0.8 + Math.random() * 1.4,
+      alpha: Math.random()
+    }));
+
+    let time = 0;
+    let rotY = 0;
+
+    function render() {
+      ctx.fillStyle = "rgba(0, 2, 8, 0.32)";
+      ctx.fillRect(0, 0, width, height);
+
+      time += 0.04;
+      rotY += 0.015; // Trái tim xoay tròn liên tục trong không gian 3D
+
+      const centerX = width / 2;
+      const heartY = height * 0.48;
+      const baseY = height * 0.77;
+
+      const pulse = Math.sin(time * 2.3);
+      const beat = 1 + (pulse > 0 ? Math.pow(pulse, 2) * 0.07 : pulse * 0.02);
+      const scale = (Math.min(width, height) / 46) * beat;
+      const baseScale = Math.min(width, 460) / 380;
+
+      // Vẽ quầng sáng lõi của đĩa năng lượng bên dưới
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+
+      const coreGrad = ctx.createRadialGradient(
+        centerX, baseY, 4,
+        centerX, baseY, 125 * baseScale
+      );
+      coreGrad.addColorStop(0, "rgba(180, 245, 255, 0.95)");
+      coreGrad.addColorStop(0.28, "rgba(0, 195, 255, 0.7)");
+      coreGrad.addColorStop(0.65, "rgba(0, 102, 255, 0.25)");
+      coreGrad.addColorStop(1, "rgba(0, 60, 255, 0)");
+
+      ctx.save();
+      ctx.translate(centerX, baseY);
+      ctx.scale(1, 0.26);
+      ctx.fillStyle = coreGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, 125 * baseScale, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Vẽ các vòng tia sáng xoay quanh đĩa năng lượng
+      for (const ring of vortexRings) {
+        ring.angle += ring.speed;
+        ctx.beginPath();
+        ctx.ellipse(
+          centerX,
+          baseY + ring.yOffset * baseScale,
+          ring.rx * baseScale,
+          ring.ry * baseScale,
+          0,
+          ring.angle,
+          ring.angle + ring.arcLength
+        );
+        ctx.strokeStyle = ring.color;
+        ctx.lineWidth = ring.lineWidth;
+        ctx.globalAlpha = 0.55;
+        ctx.stroke();
+      }
+
+      // Vẽ hạt tia sáng bay từ đế lên trái tim
+      for (const sp of sparks) {
+        sp.y -= sp.vy;
+        if (sp.y < -140) {
+          sp.y = 10;
+          sp.x = (Math.random() - 0.5) * 140;
+        }
+        const fade = 1 - Math.abs(sp.y + 65) / 95;
+        ctx.globalAlpha = Math.max(0, fade * 0.8);
+        ctx.fillStyle = "#80e5ff";
+        ctx.fillRect(
+          centerX + sp.x * baseScale,
+          baseY + sp.y * baseScale,
+          sp.size,
+          sp.size
+        );
+      }
+
+      // Vẽ khối trái tim 3D hạt xanh dương xoay tròn
+      const cosR = Math.cos(rotY);
+      const sinR = Math.sin(rotY);
+
+      for (let i = 0; i < particles.length; i++) {
+        const pt = particles[i];
+        const rx = pt.bx * cosR - pt.bz * sinR;
+        const rz = pt.bx * sinR + pt.bz * cosR;
+
+        const perspective = 44 / (44 + rz);
+        const sx = centerX + rx * scale * perspective;
+        const sy = heartY + pt.by * scale * perspective;
+
+        const flicker = Math.sin(time * 3 + pt.phase) * 0.28;
+        ctx.globalAlpha = Math.max(0.18, Math.min(1, 0.65 + flicker));
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(sx, sy, pt.size * perspective, pt.size * perspective);
+      }
+
+      ctx.restore();
+      requestAnimationFrame(render);
+    }
+
+    render();
+  </script>
+</body>
+</html>
